@@ -41,9 +41,18 @@ class SystemMonitor:
         processes = []
         for proc in psutil.process_iter(['pid', 'ppid', 'name', 'username', 'cpu_percent',
                                           'memory_percent', 'status', 'create_time',
-                                          'cmdline', 'pgid', 'sid']):
+                                          'cmdline']):
             try:
                 p = proc.info
+                pid = p['pid']
+                try:
+                    p['pgid'] = os.getpgid(pid)
+                except (OSError, ProcessLookupError):
+                    p['pgid'] = 0
+                try:
+                    p['sid'] = os.getsid(pid)
+                except (OSError, ProcessLookupError):
+                    p['sid'] = 0
                 p['cmdline_str'] = ' '.join(p['cmdline']) if p['cmdline'] else p['name']
                 processes.append(p)
             except (psutil.NoSuchProcess, psutil.AccessDenied):
